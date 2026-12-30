@@ -1,3 +1,4 @@
+Enabled: no
 Types: deb
 URIs: https://terra-tv-os.github.io/terra-tv-os/apt
 Suites: ./

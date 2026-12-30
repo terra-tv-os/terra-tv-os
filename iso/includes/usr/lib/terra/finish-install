@@ -4,6 +4,8 @@ set -e
 export DEBIAN_FRONTEND=noninteractive
 mkdir -p /etc/systemd/system/terra-session.service.d
 printf '[Service]\nUser=%s\n' "$1" > /etc/systemd/system/terra-session.service.d/user.conf
+# Off until now, because the image has to build before the repository has its first release.
+sed -i 's/^Enabled: no/Enabled: yes/' /etc/apt/sources.list.d/terra.sources
 apt-get -y purge calamares 'live-boot*' 'live-config*' 'live-tools'
 apt-get -y autoremove --purge
 update-initramfs -u -k all
