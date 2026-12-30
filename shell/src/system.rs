@@ -83,16 +83,25 @@ pub fn sound_outputs() -> Res<Vec<Output>> {
 
 fn parse_cards(json: &str) -> Res<Vec<Output>> {
     let cards: serde_json::Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
-    let mut list = Vec::new();
+    let mut list: Vec<Output> = Vec::new();
     for card in cards.as_array().into_iter().flatten() {
         for (name, p) in card["profiles"].as_object().into_iter().flatten() {
-            if p["sinks"].as_u64() > Some(0) && p["available"] != false && name != "pro-audio" {
-                list.push(Output {
+            if p["sinks"].as_u64() == Some(0) || p["available"] == false || name == "pro-audio" || name.contains("surround") {
+                continue;
+            }
+            let card_name = card["name"].as_str().unwrap_or("");
+            let active = card["active_profile"] == **name;
+            let output = |profile: &str| profile.split("+input:").next().map(str::to_owned);
+            // The same output is listed again for each microphone: one tile, and keep a microphone on.
+            match list.iter_mut().find(|o| o.card == card_name && output(&o.profile) == output(name)) {
+                Some(o) if o.active => {}
+                Some(o) => (o.profile, o.active) = (name.clone(), active),
+                None => list.push(Output {
                     label: p["description"].as_str().unwrap_or(name).into(),
-                    card: card["name"].as_str().unwrap_or("").into(),
+                    card: card_name.into(),
                     profile: name.clone(),
-                    active: card["active_profile"] == **name,
-                });
+                    active,
+                }),
             }
         }
     }
@@ -128,11 +137,12 @@ mod tests {
     #[test]
     fn parses_tool_output() {
         assert_eq!(nmcli_fields(r"*:My\:Wifi\\:80:WPA2"), ["*", r"My:Wifi\", "80", "WPA2"]);
-        let cards = r#"[{"name":"c","active_profile":"hdmi","profiles":{
-            "off":{"sinks":0,"available":true},"hdmi":{"description":"HDMI","sinks":1,"available":true},
-            "hdmi2":{"sinks":1,"available":false}}}]"#;
+        let cards = r#"[{"name":"c","active_profile":"output:a+input:m","profiles":{
+            "off":{"sinks":0,"available":true},"output:hdmi":{"description":"HDMI","sinks":1,"available":true},
+            "output:a":{"description":"Speakers","sinks":1},"output:a+input:m":{"description":"Duplex","sinks":1},
+            "output:a+input:n":{"sinks":1},"output:surround":{"sinks":1},"output:hdmi2":{"sinks":1,"available":false}}}]"#;
         let out = parse_cards(cards).unwrap();
-        assert_eq!(out.len(), 1);
-        assert!(out[0].active && out[0].label == "HDMI");
+        let seen: Vec<_> = out.iter().map(|o| (o.label.as_str(), o.profile.as_str(), o.active)).collect();
+        assert_eq!(seen, [("Speakers", "output:a+input:m", true), ("HDMI", "output:hdmi", false)]);
     }
 }
