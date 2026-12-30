@@ -11,9 +11,17 @@ apt() { apt-get -y -q -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-conf
 
 dpkg --configure -a
 apt --fix-broken install
-apt -o APT::Update::Error-Mode=any update
+# One dead source, even Terra's own, must never keep Debian's security fixes away.
+checked=yes
+apt -o APT::Update::Error-Mode=any update || checked=no
 if [ "$(apt -s full-upgrade | grep -c '^Inst')" = 0 ]; then
-    if [ -e /run/terra/restart ]; then status "Restart to finish the update"; else status "Up to date ($today)"; fi
+    if [ -e /run/terra/restart ]; then
+        status "Restart to finish the update"
+    elif [ $checked = yes ]; then
+        status "Up to date ($today)"
+    else
+        status "Could not reach every update server ($today)"
+    fi
     exit 0
 fi
 

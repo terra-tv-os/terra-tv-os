@@ -621,7 +621,7 @@ impl Ui {
                                     ui.load_icons();
                                     ui.message(
                                         &format!("Added {source}"),
-                                        &format!("{n} apps are now in the Store. Terra does not check them, so only install what you trust."),
+                                        &format!("Apps now in the Store: {n}. Terra does not check them, so only install what you trust."),
                                     );
                                 }
                             }
@@ -844,6 +844,9 @@ impl Ui {
             if app.permissions.len() > 8 {
                 text += &format!("\n  and {} more", app.permissions.len() - 8);
             }
+        }
+        if app.kind != Kind::Web && app.permissions.is_empty() {
+            text += "\n\nIt asks for no special access.";
         }
         let title = format!("Install {}?", app.name);
         self.ask(&title, &text, vec![("Install".into(), Action::Install(Box::new(p))), ("Cancel".into(), Action::Close)]);

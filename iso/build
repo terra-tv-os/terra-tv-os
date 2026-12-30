@@ -29,6 +29,12 @@ cp -r "$src/iso/includes/." config/includes.chroot_after_packages/
 cp "$src/branding/logo.svg" config/includes.chroot_after_packages/etc/calamares/branding/terra/
 install -Dm644 "$src/branding/terra-tv-os.gpg" config/includes.chroot_after_packages/usr/share/keyrings/terra-tv-os.gpg
 
+# Boot menu: ours, in live-build's frame.
+cp -r /usr/share/live/build/bootloaders config/
+cp "$src/iso/boot/splash.svg" config/bootloaders/
+cp "$src/iso/boot/grub.cfg" config/bootloaders/grub-pc/
+sed -i '/^play\|^insmod play/d; s/^set default=0/set default=0\nset timeout=6/' config/bootloaders/grub-pc/config.cfg
+
 lb build
 mv terra-amd64.hybrid.iso "$src/out/terra-tv-os-$version-amd64.iso"
 cd "$src/out" && sha256sum "terra-tv-os-$version-amd64.iso" > "terra-tv-os-$version-amd64.iso.sha256"
