@@ -21,6 +21,7 @@ Signing in to an app is easiest with a real keyboard. A remote with only arrows 
 - **Picture quality:** Netflix, Prime Video and others decide what Linux browsers get, often 720p or lower.
 - **YouTube** keeps changing to defeat ad blockers. When an ad slips through, it is usually fixed by an update
   within days.
+- **The first native app is a big download** (often 1 to 2 GB), because it brings shared parts that later apps reuse.
 - **No sound on the TV:** *Settings → Sound* and pick the HDMI output.
 - **Desktop:** *Settings → Desktop*. "Back to TV" on the desktop, or a restart, brings the TV back.
 - **Firewall:** `sudo ufw status` in the Terminal. To let something in, for example SSH after installing it:
