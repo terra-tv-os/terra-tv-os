@@ -672,7 +672,7 @@ impl Ui {
                     self.start(app.name.clone(), move || launch::run_app(&app));
                 }
             }
-            Action::Terminal => self.start("Terminal".into(), || launch::run_tool("terminal", &["foot", "--fullscreen"])),
+            Action::Terminal => self.start("Terminal".into(), || launch::run_tool("terminal", &["foot", "--fullscreen", "--font=monospace:size=16"])),
             Action::InstallOs => self.start("the installer".into(), || launch::run_tool("installer", &["/usr/lib/terra/installer"])),
             Action::Menu(id) => {
                 let Some(app) = self.state.get(&id).cloned() else { return };
@@ -724,7 +724,7 @@ impl Ui {
                 });
             }
             Action::Install(p) => {
-                self.status(&format!("Installing {}... You can keep using your TV.", p.app.name));
+                self.status(&format!("Installing {}... The first app can take a while. You can keep using your TV.", p.app.name));
                 work(move || catalog::install(&p).map(|_| p.app), |ui, r| {
                     ui.status("");
                     match r {

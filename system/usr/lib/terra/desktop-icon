@@ -1,0 +1,8 @@
+#!/bin/sh
+# Puts "Back to TV" on the desktop, marked the way Xfce wants for a launcher it can trust.
+icon="$(xdg-user-dir DESKTOP)/back-to-tv.desktop"
+mkdir -p "${icon%/*}"
+cp /usr/share/applications/terra-return.desktop "$icon"
+chmod +x "$icon"
+sum=$(sha256sum "$icon")
+gio set -t string "$icon" metadata::xfce-exe-checksum "${sum%% *}"

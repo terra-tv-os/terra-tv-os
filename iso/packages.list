@@ -8,6 +8,6 @@ grub2-common grub-pc-bin grub-efi-amd64 grub-efi-amd64-bin grub-efi-amd64-signed
 locales console-setup keyboard-configuration tzdata systemd-timesyncd ca-certificates curl less nano bash-completion
 xwayland rtkit at-spi2-core xdg-desktop-portal xdg-desktop-portal-gtk xdg-user-dirs plymouth-themes fonts-noto-cjk procps
 # Desktop
-xserver-xorg xinit xfce4 xfce4-terminal xfce4-pulseaudio-plugin network-manager-applet pavucontrol mousepad dbus-x11
+xserver-xorg xinit gvfs libglib2.0-bin librsvg2-common xfce4 xfce4-terminal xfce4-pulseaudio-plugin network-manager-applet pavucontrol mousepad dbus-x11
 # Installer, removed again from the installed system
 user-setup calamares qt6-wayland qml6-module-qtquick qml6-module-qtquick-window rsync squashfs-tools dosfstools e2fsprogs gdisk parted

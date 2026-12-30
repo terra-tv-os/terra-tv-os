@@ -2,7 +2,8 @@
 # Runs inside labwc.
 kanshi -c /etc/terra/kanshi &
 wvkbd-mobintl --hidden -L 280 &
-while [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do
+# Tied to this very labwc, or a leftover loop would join the next session.
+while kill -0 "$LABWC_PID" 2>/dev/null; do
     terra-shell
     sleep 1
 done

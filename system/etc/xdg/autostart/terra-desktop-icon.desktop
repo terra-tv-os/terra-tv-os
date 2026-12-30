@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Back to TV icon
+Exec=/usr/lib/terra/desktop-icon
+OnlyShowIn=XFCE;

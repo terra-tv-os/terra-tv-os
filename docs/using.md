@@ -22,6 +22,6 @@ Signing in to an app is easiest with a real keyboard. A remote with only arrows 
 - **YouTube** keeps changing to defeat ad blockers. When an ad slips through, it is usually fixed by an update
   within days.
 - **No sound on the TV:** *Settings → Sound* and pick the HDMI output.
-- **Desktop:** *Settings → Desktop*. "Return to Terra TV" in its menu, or a restart, brings the TV back.
+- **Desktop:** *Settings → Desktop*. "Back to TV" on the desktop, or a restart, brings the TV back.
 - **Firewall:** `sudo ufw status` in the Terminal. To let something in, for example SSH after installing it:
   `sudo ufw allow ssh`.

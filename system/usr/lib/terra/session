@@ -1,6 +1,13 @@
 #!/bin/sh
 # The whole graphical session. terra-session.service starts it again when it ends,
 # so leaving the desktop always leads back to the TV.
+
+# pam_systemd hands sessions CAP_WAKE_ALARM; Flatpak's sandbox refuses to start with it.
+if [ -z "${TERRA_CAPS_DROPPED:-}" ]; then
+    export TERRA_CAPS_DROPPED=1
+    exec setpriv --ambient-caps=-all --inh-caps=-all "$0"
+fi
+
 want="$XDG_RUNTIME_DIR/terra-desktop"
 if [ -e "$want" ]; then
     rm -f "$want"
