@@ -69,6 +69,8 @@ pub fn run_app(app: &App) -> Res<()> {
 /// Runs any full-screen program so that the Home button can close it.
 pub fn run_tool(id: &str, args: &[&str]) -> Res<()> {
     let _ = std::fs::write(current_file(), id);
+    // Every app starts full screen, so the on-screen keyboard has to start hidden for its toggle to match.
+    let _ = crate::system::run("pkill", &["-USR1", "wvkbd-mobintl"]);
     let started = std::time::Instant::now();
     // A scope gathers every process of the app, so going home can stop all of them at once.
     let status = Command::new("systemd-run")

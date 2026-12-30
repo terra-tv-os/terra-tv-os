@@ -12,9 +12,9 @@
     <keybind key="XF86HomePage"><action name="Execute" command="terra-shell --home"/></keybind>
     <keybind key="Super_L" onRelease="yes"><action name="Execute" command="terra-shell --home"/></keybind>
     <keybind key="C-A-h"><action name="Execute" command="terra-shell --home"/></keybind>
-    <!-- On-screen keyboard -->
-    <keybind key="XF86Keyboard"><action name="Execute" command="pkill -RTMIN wvkbd-mobintl"/></keybind>
-    <keybind key="W-k"><action name="Execute" command="pkill -RTMIN wvkbd-mobintl"/></keybind>
+    <!-- On-screen keyboard. It is drawn below fullscreen windows, so the app leaves fullscreen while it shows. -->
+    <keybind key="XF86Keyboard"><action name="Execute" command="pkill -RTMIN wvkbd-mobintl"/><action name="ToggleFullscreen"/><action name="Maximize"/></keybind>
+    <keybind key="W-k"><action name="Execute" command="pkill -RTMIN wvkbd-mobintl"/><action name="ToggleFullscreen"/><action name="Maximize"/></keybind>
     <keybind key="XF86AudioRaiseVolume"><action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"/></keybind>
     <keybind key="XF86AudioLowerVolume"><action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"/></keybind>
     <keybind key="XF86AudioMute"><action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"/></keybind>
