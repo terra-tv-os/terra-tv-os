@@ -30,7 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --prerelease --generate-notes out/*.iso out/*.sha256 out/*.deb
       - name: Website
-        run: sudo chown -R "$USER" site && cp -r README.md docs branding site/
+        run: sudo chown -R "$USER" site && cp -r README.md LICENSE docs branding site/
       - uses: actions/jekyll-build-pages@v1
         with: { source: site, destination: _site }
       - uses: actions/upload-pages-artifact@v5
