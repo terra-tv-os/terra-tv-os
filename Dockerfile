@@ -2,7 +2,7 @@
 FROM debian:trixie
 RUN apt-get update && apt-get install -y --no-install-recommends \
       build-essential ca-certificates curl git pkg-config libfontconfig-dev libxkbcommon-dev libwayland-dev \
-      zip librsvg2-bin apt-utils gnupg live-build shellcheck \
+      zip librsvg2-bin apt-utils gnupg gpgv live-build shellcheck \
     && rm -rf /var/lib/apt/lists/*
 # A hung mirror connection must not stall the build for wget's default 15 minutes.
 RUN printf 'timeout = 20\ntries = 5\n' >> /etc/wgetrc

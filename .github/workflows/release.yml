@@ -18,13 +18,13 @@ jobs:
         run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
       - run: sh build.sh test
       - run: sh build.sh deb
-      - run: sh build.sh iso
       - name: Signed package repository
         env:
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
         run: |
           mkdir -p site/apt && cp out/*.deb site/apt/
           docker run --rm -e SIGNING_KEY -v "$PWD":/src terra-builder sh /src/iso/sign-repo /src/site/apt
+      - run: sh build.sh iso
       - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
