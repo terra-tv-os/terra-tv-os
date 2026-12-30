@@ -1,0 +1,19 @@
+#!/bin/sh
+# The whole graphical session. terra-session.service starts it again when it ends,
+# so leaving the desktop always leads back to the TV.
+want="$XDG_RUNTIME_DIR/terra-desktop"
+if [ -e "$want" ]; then
+    rm -f "$want"
+    export XDG_SESSION_TYPE=x11
+    exec startx /usr/bin/startxfce4 -- vt1 -keeptty
+fi
+
+export XDG_CURRENT_DESKTOP=labwc:wlroots
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+# Old graphics chips without OpenGL ES 2 are drawn by the processor instead.
+[ -n "$(find /dev/dri -name 'renderD*' 2>/dev/null)" ] || export WLR_RENDERER=pixman
+
+began=$(date +%s)
+labwc -C /etc/terra/labwc -s /usr/lib/terra/start && exit
+[ $(($(date +%s) - began)) -gt 10 ] && exit 1
+WLR_RENDERER=pixman exec labwc -C /etc/terra/labwc -s /usr/lib/terra/start

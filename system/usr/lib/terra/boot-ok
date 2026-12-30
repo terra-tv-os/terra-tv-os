@@ -1,0 +1,12 @@
+#!/bin/sh
+# The TV interface has been up for 20 seconds: this system works, so keep it.
+set -eu
+. /usr/lib/terra/common.sh
+if mount_top && [ -e "$top/terra-pending" ]; then
+    rm "$top/terra-pending"
+    status "Up to date ($(date '+%d %b'))"
+fi
+# Finish an update that a power cut interrupted.
+if [ -n "$(dpkg --audit)" ]; then
+    systemctl start --no-block terra-update.service
+fi

@@ -1,0 +1,13 @@
+# Hardware
+firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-amd-graphics firmware-intel-graphics
+firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek firmware-libertas
+firmware-sof-signed intel-microcode amd64-microcode wpasupplicant rfkill bluez libspa-0.2-bluetooth
+libgl1-mesa-dri libegl-mesa0 libgles2 mesa-vulkan-drivers mesa-va-drivers i965-va-driver intel-media-va-driver libavcodec-extra
+# System
+grub2-common grub-pc-bin grub-efi-amd64 grub-efi-amd64-bin grub-efi-amd64-signed shim-signed efibootmgr
+locales console-setup keyboard-configuration tzdata systemd-timesyncd ca-certificates curl less nano bash-completion
+xwayland xdg-desktop-portal xdg-desktop-portal-gtk xdg-user-dirs plymouth-themes fonts-noto-cjk procps
+# Desktop
+xserver-xorg xinit xfce4 xfce4-terminal xfce4-pulseaudio-plugin network-manager-applet pavucontrol mousepad dbus-x11
+# Installer, removed again from the installed system
+calamares qt6-wayland qml6-module-qtquick qml6-module-qtquick-window rsync squashfs-tools dosfstools e2fsprogs gdisk parted

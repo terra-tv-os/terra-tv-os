@@ -1,0 +1,12 @@
+Package: terra-tv-os
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Terra TV OS <terra-tv-os@users.noreply.github.com>
+Section: metapackages
+Priority: optional
+Homepage: https://github.com/terra-tv-os/terra-tv-os
+Depends: libc6, libfontconfig1, libxkbcommon0, libwayland-client0, labwc, kanshi, wvkbd, foot, firefox-esr, webext-ublock-origin-firefox, flatpak, ostree, network-manager, pipewire-pulse, pipewire-alsa, wireplumber, pulseaudio-utils, ufw, polkitd, btrfs-progs, busybox, initramfs-tools, plymouth, systemd-zram-generator, libpam-systemd, dbus-user-session, fonts-noto-core, fonts-noto-color-emoji, sudo
+Recommends: xfce4, xinit, xserver-xorg
+Description: Terra TV OS
+ The TV interface, session, updater, firewall defaults and settings that turn
+ Debian into Terra TV OS.

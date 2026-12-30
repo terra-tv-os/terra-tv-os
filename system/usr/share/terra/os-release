@@ -1,0 +1,9 @@
+PRETTY_NAME="Terra TV OS @VERSION@"
+NAME="Terra TV OS"
+VERSION="@VERSION@"
+VERSION_ID="@VERSION@"
+VERSION_CODENAME=trixie
+ID=terra
+ID_LIKE=debian
+HOME_URL="https://github.com/terra-tv-os"
+BUG_REPORT_URL="https://github.com/terra-tv-os/terra-tv-os/issues"

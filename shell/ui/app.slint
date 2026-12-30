@@ -1,0 +1,305 @@
+export struct Card {
+    title: string,
+    subtitle: string,
+    color: color,
+    dark-text: bool,
+    icon: image,
+}
+
+export struct CardRow {
+    title: string,
+    cards: [Card],
+}
+
+export struct KeyRow {
+    keys: [string],
+}
+
+component Tile inherits Rectangle {
+    in property <Card> card;
+    in property <bool> selected;
+    in property <length> u;
+    callback clicked;
+    property <color> ink: card.dark-text ? #000 : #fff;
+
+    accessible-role: button;
+    accessible-label: card.title + (card.subtitle == "" ? "" : ", " + card.subtitle);
+    accessible-action-default => { root.clicked(); }
+
+    background: card.color;
+    border-radius: 10 * u;
+    border-width: selected ? 4 * u : 0px;
+    border-color: #fff;
+
+    if card.icon.width > 0: Image {
+        source: card.icon;
+        width: 44 * u;
+        height: 44 * u;
+        x: 16 * u;
+        y: 16 * u;
+        image-fit: contain;
+    }
+    Text {
+        x: 16 * u;
+        y: card.subtitle == "" ? root.height - 44 * u : root.height - 62 * u;
+        width: root.width - 32 * u;
+        text: card.title;
+        color: ink;
+        font-size: 21 * u;
+        font-weight: 700;
+        overflow: elide;
+    }
+    if card.subtitle != "": Text {
+        x: 16 * u;
+        y: root.height - 34 * u;
+        width: root.width - 32 * u;
+        text: card.subtitle;
+        color: ink;
+        opacity: 0.8;
+        font-size: 15 * u;
+        overflow: elide;
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <length> u;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: text;
+    accessible-action-default => { root.clicked(); }
+    height: 46 * u;
+    min-width: label.preferred-width + 28 * u;
+    border-radius: 8 * u;
+    background: selected ? #fff : #2a2e36;
+    label := Text {
+        text: root.text;
+        color: root.selected ? #000 : #fff;
+        font-size: 19 * u;
+    }
+    TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Terra TV OS";
+    background: #000;
+    preferred-width: 1280px;
+    preferred-height: 720px;
+    default-font-size: 18 * u;
+    forward-focus: keys;
+
+    property <length> u: min(root.width / 1280, root.height / 720);
+    property <length> row-height: 196 * u;
+    property <length> tile-width: 224 * u;
+    property <length> tile-step: 240 * u;
+    property <length> left: 56 * u;
+
+    in property <string> heading;
+    in property <string> clock;
+    in property <string> network;
+    in property <string> status;
+    in property <[CardRow]> rows;
+    in property <int> sel-row;
+    in property <int> sel-col;
+
+    in property <bool> dialog-open;
+    in property <string> dialog-title;
+    in property <string> dialog-text;
+    in property <[string]> dialog-buttons;
+    in property <int> dialog-selected;
+
+    in property <bool> prompt-open;
+    in property <string> prompt-title;
+    in property <string> prompt-text;
+    in property <[KeyRow]> prompt-keys;
+    in property <int> key-row;
+    in property <int> key-col;
+
+    callback key(string);
+    callback tile-clicked(int, int);
+    callback dialog-clicked(int);
+    callback key-clicked(int, int);
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            root.key(event.text);
+            accept
+        }
+    }
+
+    // Rows of tiles: the one layout every page uses.
+    Rectangle {
+        y: 92 * u;
+        height: root.height - 132 * u;
+        width: root.width;
+        clip: true;
+
+        TouchArea {
+            scroll-event(e) => {
+                root.key(e.delta-y < 0 ? Key.DownArrow : Key.UpArrow);
+                accept
+            }
+        }
+
+        Rectangle {
+            height: root.rows.length * root.row-height;
+            y: root.sel-row == 0 ? 0px : -(root.sel-row - 1) * root.row-height - 40 * u;
+            animate y { duration: 160ms; easing: ease-out; }
+
+            for r[ri] in root.rows: Rectangle {
+                y: ri * root.row-height;
+                height: root.row-height;
+                Text {
+                    x: root.left;
+                    y: 6 * u;
+                    text: r.title;
+                    color: #c9ced8;
+                    font-size: 19 * u;
+                    font-weight: 600;
+                }
+                Rectangle {
+                    y: 40 * u;
+                    height: 140 * u;
+                    x: root.left - (ri == root.sel-row ? max(0, root.sel-col - 3) : 0) * root.tile-step;
+                    width: r.cards.length * root.tile-step;
+                    animate x { duration: 160ms; easing: ease-out; }
+                    for c[ci] in r.cards: Tile {
+                        x: ci * root.tile-step;
+                        width: root.tile-width;
+                        height: 140 * u;
+                        u: root.u;
+                        card: c;
+                        selected: ri == root.sel-row && ci == root.sel-col;
+                        clicked => { root.tile-clicked(ri, ci); }
+                    }
+                }
+            }
+        }
+    }
+
+    // Top bar
+    Image {
+        x: root.left - 12 * u;
+        y: 18 * u;
+        width: 64 * u;
+        height: 64 * u;
+        source: @image-url("../../branding/logo.svg");
+        accessible-role: none;
+    }
+    Text {
+        x: root.left + 62 * u;
+        y: 32 * u;
+        text: root.heading;
+        color: #fff;
+        font-size: 28 * u;
+        font-weight: 700;
+    }
+    Text {
+        x: root.width - self.width - root.left;
+        y: 36 * u;
+        text: root.network + "    " + root.clock;
+        color: #fff;
+        font-size: 20 * u;
+    }
+    Text {
+        x: root.left;
+        y: root.height - 32 * u;
+        width: root.width - 2 * root.left;
+        text: root.status;
+        color: #ffd479;
+        font-size: 17 * u;
+        overflow: elide;
+        accessible-role: text;
+        accessible-label: root.status;
+    }
+
+    if root.dialog-open || root.prompt-open: Rectangle {
+        background: #000000c0;
+        TouchArea { }
+    }
+
+    if root.dialog-open: Rectangle {
+        width: 760 * u;
+        height: min(root.height - 40 * u, box.preferred-height);
+        background: #15181e;
+        border-radius: 14 * u;
+        clip: true;
+        box := VerticalLayout {
+            padding: 32 * u;
+            spacing: 20 * u;
+            Text {
+                text: root.dialog-title;
+                color: #fff;
+                font-size: 27 * u;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.dialog-text;
+                color: #d5d9e0;
+                font-size: 18 * u;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 12 * u;
+                alignment: start;
+                for b[i] in root.dialog-buttons: Button {
+                    u: root.u;
+                    text: b;
+                    selected: i == root.dialog-selected;
+                    clicked => { root.dialog-clicked(i); }
+                }
+            }
+        }
+    }
+
+    if root.prompt-open: Rectangle {
+        width: 860 * u;
+        height: pad.preferred-height;
+        background: #15181e;
+        border-radius: 14 * u;
+        pad := VerticalLayout {
+            padding: 28 * u;
+            spacing: 12 * u;
+            Text {
+                text: root.prompt-title;
+                color: #fff;
+                font-size: 23 * u;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            Rectangle {
+                height: 52 * u;
+                background: #000;
+                border-radius: 8 * u;
+                border-width: 1px;
+                border-color: #596070;
+                clip: true;
+                Text {
+                    x: min(14 * u, parent.width - self.width - 14 * u);
+                    text: root.prompt-text + "|";
+                    color: #fff;
+                    font-size: 22 * u;
+                    accessible-role: text;
+                    accessible-label: root.prompt-text;
+                }
+            }
+            for r[ri] in root.prompt-keys: HorizontalLayout {
+                spacing: 8 * u;
+                for k[ci] in r.keys: Button {
+                    horizontal-stretch: 1;
+                    u: root.u;
+                    text: k;
+                    selected: ri == root.key-row && ci == root.key-col;
+                    clicked => { root.key-clicked(ri, ci); }
+                }
+            }
+        }
+    }
+}

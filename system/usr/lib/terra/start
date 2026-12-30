@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs inside labwc.
+kanshi -c /etc/terra/kanshi &
+wvkbd-mobintl --hidden -L 280 &
+while [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; do
+    terra-shell
+    sleep 1
+done

@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart if an update broke the TV interface
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/terra/boot-watch

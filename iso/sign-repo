@@ -1,0 +1,12 @@
+#!/bin/sh
+# Turns a folder of .deb files into a signed apt repository. Needs SIGNING_KEY.
+set -eu
+cd "$1"
+apt-ftparchive packages . > Packages
+gzip -kf Packages
+apt-ftparchive -o APT::FTPArchive::Release::Origin="Terra TV OS" -o APT::FTPArchive::Release::Label="Terra TV OS" release . > /tmp/Release
+mv /tmp/Release Release
+GNUPGHOME=$(mktemp -d); export GNUPGHOME
+printf '%s\n' "$SIGNING_KEY" | gpg --batch --quiet --import
+gpg --batch --yes --clearsign -o InRelease Release
+gpgv --keyring /src/branding/terra-tv-os.gpg InRelease

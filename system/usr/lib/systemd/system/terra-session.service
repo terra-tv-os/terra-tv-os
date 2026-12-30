@@ -1,0 +1,26 @@
+[Unit]
+Description=Terra TV interface
+After=systemd-user-sessions.service plymouth-quit-wait.service getty@tty1.service
+Conflicts=getty@tty1.service
+StartLimitIntervalSec=0
+
+[Service]
+# The installer replaces this with the name chosen by the owner (user.conf drop-in).
+User=tv
+PAMName=login
+WorkingDirectory=~
+Environment=XDG_SESSION_TYPE=wayland
+ExecStart=/usr/lib/terra/session
+Restart=always
+RestartSec=1
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+
+[Install]
+WantedBy=graphical.target

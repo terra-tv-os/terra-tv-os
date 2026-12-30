@@ -1,0 +1,6 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && [ -e /usr/lib/os-release.debian ]; then
+    rm -f /usr/lib/os-release
+    dpkg-divert --package terra-tv-os --remove --rename --divert /usr/lib/os-release.debian /usr/lib/os-release
+fi

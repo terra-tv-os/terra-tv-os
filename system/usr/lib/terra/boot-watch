@@ -1,0 +1,9 @@
+#!/bin/sh
+# Minutes after boot and the interface never came up. If an update did this, restart;
+# after three tries terra-rollback in the initramfs brings the old system back.
+set -eu
+. /usr/lib/terra/common.sh
+[ ! -e /run/terra/ready ] || exit 0
+if mount_top && [ -e "$top/terra-pending" ]; then
+    systemctl reboot
+fi

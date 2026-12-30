@@ -1,0 +1,8 @@
+[Unit]
+Description=Wait for the TV interface to prove itself
+
+[Path]
+PathExists=/run/terra/ready
+
+[Install]
+WantedBy=multi-user.target

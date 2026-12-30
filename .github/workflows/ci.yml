@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh build.sh test
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh build.sh deb
+  # The ISO takes long, so it is built on request: Actions > CI > Run workflow.
+  iso:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh build.sh deb
+      - run: sh build.sh iso
+      - uses: actions/upload-artifact@v7
+        with: { name: iso, path: out/*.iso, compression-level: 0, retention-days: 3 }

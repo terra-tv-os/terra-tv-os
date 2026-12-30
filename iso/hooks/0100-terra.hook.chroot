@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+echo terra > /etc/hostname
+sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen
+chmod 755 /usr/lib/terra/installer /usr/lib/terra/finish-install
+ufw --version >/dev/null
+grep -qx ENABLED=yes /etc/ufw/ufw.conf

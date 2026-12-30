@@ -1,0 +1,6 @@
+[Unit]
+Description=Update installed apps
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/terra-shell --update-apps

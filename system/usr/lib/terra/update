@@ -1,0 +1,41 @@
+#!/bin/sh
+# Updates the system. Runs as root from terra-update.service.
+set -eu
+. /usr/lib/terra/common.sh
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C.UTF-8
+today=$(date '+%d %b')
+trap '[ $? = 0 ] || status "Failed on $today. Nothing is lost; it will try again."' EXIT
+status "Updating..."
+
+apt() { apt-get -y -q -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"; }
+
+dpkg --configure -a
+apt --fix-broken install
+apt -o APT::Update::Error-Mode=any update
+if [ "$(apt -s full-upgrade | grep -c '^Inst')" = 0 ]; then
+    if [ -e /run/terra/restart ]; then status "Restart to finish the update"; else status "Up to date ($today)"; fi
+    exit 0
+fi
+
+if [ "$(df --output=avail -m / | tail -1)" -lt 1500 ]; then
+    status "Not enough free space to update safely. Remove some apps."
+    exit 0
+fi
+
+if mount_top; then
+    # An update that has not been proven by a boot yet keeps the older, good snapshot.
+    if [ ! -e "$top/terra-pending" ]; then
+        for old in "$top"/@previous "$top"/@broken*; do
+            [ ! -d "$old" ] || btrfs subvolume delete -R "$old"
+        done
+        btrfs subvolume snapshot / "$top/@previous"
+    fi
+    echo 0 > "$top/terra-pending"
+    sync
+fi
+
+apt --download-only full-upgrade
+apt --auto-remove full-upgrade
+apt-get clean
+touch /run/terra/restart
+status "Restart to finish the update"

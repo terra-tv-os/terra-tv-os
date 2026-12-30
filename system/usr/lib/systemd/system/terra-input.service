@@ -1,0 +1,16 @@
+[Unit]
+Description=Use a gamepad as a TV remote
+
+[Service]
+ExecStart=/usr/bin/terra-input
+Restart=on-failure
+RestartSec=5
+DynamicUser=yes
+SupplementaryGroups=input
+ProtectHome=yes
+PrivateNetwork=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+
+[Install]
+WantedBy=multi-user.target

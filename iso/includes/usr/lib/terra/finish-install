@@ -1,0 +1,10 @@
+#!/bin/sh
+# Last installer step, inside the new system. $1 is the user the owner created.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+mkdir -p /etc/systemd/system/terra-session.service.d
+printf '[Service]\nUser=%s\n' "$1" > /etc/systemd/system/terra-session.service.d/user.conf
+apt-get -y purge calamares 'live-boot*' 'live-config*' 'live-tools'
+apt-get -y autoremove --purge
+update-initramfs -u -k all
+rm -rf /etc/calamares /usr/lib/terra/installer /usr/lib/terra/finish-install

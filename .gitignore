@@ -1,0 +1,5 @@
+/target
+/out
+*.iso
+*.deb
+*.xpi

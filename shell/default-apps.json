@@ -1,0 +1,26 @@
+{
+  "name": "Terra",
+  "apps": [
+    {"id": "tv.terra.youtube", "name": "YouTube", "type": "web", "url": "https://www.youtube.com/", "color": "#c4001a", "category": "Watch"},
+    {"id": "tv.terra.netflix", "name": "Netflix", "type": "web", "url": "https://www.netflix.com/", "color": "#8c0a10", "category": "Watch"},
+    {"id": "tv.terra.primevideo", "name": "Prime Video", "type": "web", "url": "https://www.primevideo.com/", "color": "#0a5fa8", "category": "Watch"},
+    {"id": "tv.terra.disneyplus", "name": "Disney+", "type": "web", "url": "https://www.disneyplus.com/", "color": "#0b2a6b", "category": "Watch"},
+    {"id": "tv.terra.max", "name": "HBO Max", "type": "web", "url": "https://www.hbomax.com/", "color": "#3a1a8c", "category": "Watch"},
+    {"id": "tv.terra.hulu", "name": "Hulu", "type": "web", "url": "https://www.hulu.com/", "color": "#0b7a4b", "category": "Watch"},
+    {"id": "tv.terra.twitch", "name": "Twitch", "type": "web", "url": "https://www.twitch.tv/", "color": "#6a35c9", "category": "Watch"},
+    {"id": "tv.terra.plex", "name": "Plex", "type": "web", "url": "https://app.plex.tv/desktop/", "color": "#8a5a00", "category": "Watch"},
+    {"id": "tv.terra.tubi", "name": "Tubi", "type": "web", "url": "https://tubitv.com/", "color": "#5b1a99", "category": "Watch"},
+    {"id": "tv.terra.plutotv", "name": "Pluto TV", "type": "web", "url": "https://pluto.tv/", "color": "#1f1f2e", "category": "Watch"},
+    {"id": "tv.terra.crunchyroll", "name": "Crunchyroll", "type": "web", "url": "https://www.crunchyroll.com/", "color": "#b8480a", "category": "Watch"},
+    {"id": "tv.terra.spotify", "name": "Spotify", "type": "web", "url": "https://open.spotify.com/", "color": "#0f7a36", "category": "Listen"},
+    {"id": "tv.terra.youtubemusic", "name": "YouTube Music", "type": "web", "url": "https://music.youtube.com/", "color": "#99001a", "category": "Listen"},
+    {"id": "tv.terra.soundcloud", "name": "SoundCloud", "type": "web", "url": "https://soundcloud.com/", "color": "#b84a00", "category": "Listen"},
+    {"id": "tv.terra.instagram", "name": "Instagram", "type": "web", "url": "https://www.instagram.com/", "color": "#a3245c", "category": "Social"},
+    {"id": "tv.terra.tiktok", "name": "TikTok", "type": "web", "url": "https://www.tiktok.com/", "color": "#1c1c1c", "category": "Social"},
+    {"id": "tv.terra.x", "name": "X", "type": "web", "url": "https://x.com/", "color": "#262626", "category": "Social"},
+    {"id": "tv.terra.facebook", "name": "Facebook", "type": "web", "url": "https://www.facebook.com/", "color": "#0c56b8", "category": "Social"},
+    {"id": "tv.terra.reddit", "name": "Reddit", "type": "web", "url": "https://www.reddit.com/", "color": "#b83200", "category": "Social"},
+    {"id": "tv.terra.discord", "name": "Discord", "type": "web", "url": "https://discord.com/app", "color": "#4450c4", "category": "Social"},
+    {"id": "tv.terra.whatsapp", "name": "WhatsApp", "type": "web", "url": "https://web.whatsapp.com/", "color": "#0e7a45", "category": "Social"}
+  ]
+}

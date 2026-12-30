@@ -1,0 +1,10 @@
+[Unit]
+Description=Update Terra TV OS every week
+
+[Timer]
+OnCalendar=weekly
+RandomizedDelaySec=6h
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

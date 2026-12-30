@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Terra
+Description=Terra TV OS logo
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/terra
+ScriptFile=/usr/share/plymouth/themes/terra/terra.script

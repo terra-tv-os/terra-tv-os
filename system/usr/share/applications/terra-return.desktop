@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Return to Terra TV
+Exec=xfce4-session-logout --logout --fast
+Icon=/usr/share/terra/logo.svg
+Categories=System;
+OnlyShowIn=XFCE;

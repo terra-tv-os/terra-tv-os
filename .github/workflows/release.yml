@@ -1,0 +1,37 @@
+# A version tag builds everything, creates the release and updates the package repository on GitHub Pages.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tag matches Cargo.toml
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - run: sh build.sh test
+      - run: sh build.sh deb
+      - run: sh build.sh iso
+      - name: Signed package repository
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          mkdir -p site/apt && cp out/*.deb site/apt/
+          docker run --rm -e SIGNING_KEY -v "$PWD":/src terra-builder sh /src/iso/sign-repo /src/site/apt
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --prerelease --generate-notes out/*.iso out/*.sha256 out/*.deb
+      - name: Website
+        run: sudo chown -R "$USER" site && cp -r README.md docs branding site/
+      - uses: actions/jekyll-build-pages@v1
+        with: { source: site, destination: _site }
+      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/deploy-pages@v5

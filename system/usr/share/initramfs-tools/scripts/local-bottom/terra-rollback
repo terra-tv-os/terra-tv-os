@@ -1,0 +1,39 @@
+#!/bin/sh
+# Counts boots after an update. If three of them never reached the TV interface,
+# puts the snapshot from before the update back and restarts.
+case "$1" in prereqs) exit 0 ;; esac
+
+# The tests replace these.
+top=${TERRA_TOP:-/terra-top}
+reboot=${TERRA_REBOOT:-reboot -f}
+
+if [ -z "${TERRA_TOP:-}" ]; then
+    # shellcheck disable=SC2154 # rootmnt is set by the initramfs
+    line=$(grep " $rootmnt btrfs " /proc/mounts) || exit 0
+    mkdir -p "$top"
+    mount -t btrfs -o subvolid=5 "${line%% *}" "$top" || exit 0
+    trap 'umount "$top"' EXIT
+fi
+
+[ -e "$top/terra-pending" ] || exit 0
+read -r tries < "$top/terra-pending"
+case "$tries" in ''|*[!0-9]*) tries=0 ;; esac
+if [ "$tries" -lt 3 ] || [ ! -d "$top/@previous" ]; then
+    echo $((tries + 1)) > "$top/terra-pending"
+    sync
+    exit 0
+fi
+
+echo "Terra: the last update does not start, going back to the version before it."
+broken="$top/@broken"
+[ ! -e "$broken" ] || broken="$top/@broken-$(date +%s)"
+mv "$top/@" "$broken" || exit 0
+if ! mv "$top/@previous" "$top/@"; then
+    mv "$broken" "$top/@"
+    exit 0
+fi
+rm "$top/terra-pending"
+echo "Went back to the version before the last update" > "$top/@/var/lib/terra/update-status"
+sync
+[ -n "${TERRA_TOP:-}" ] || umount "$top"
+$reboot

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Only exists on the live system, where sudo needs no password.
+exec sudo env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" QT_QPA_PLATFORM=wayland calamares

@@ -1,0 +1,25 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    systemd-sysusers terra.conf
+    systemd-tmpfiles --create terra.conf || true
+
+    # base-files owns os-release; keep its copy aside so updates do not undo our name.
+    if [ ! -e /usr/lib/os-release.debian ]; then
+        dpkg-divert --package terra-tv-os --add --rename --divert /usr/lib/os-release.debian /usr/lib/os-release
+    fi
+    cp /usr/share/terra/os-release /usr/lib/os-release
+
+    if [ -z "$2" ]; then # first install only: later the user's own choices win
+        sed -i 's/^ENABLED=.*/ENABLED=yes/' /etc/ufw/ufw.conf
+        systemctl enable ufw.service NetworkManager.service
+        systemctl set-default graphical.target
+        systemctl enable terra-session.service terra-input.service terra-update.timer \
+            terra-boot-ok.path terra-boot-watch.timer
+        systemctl --global enable terra-apps-update.timer
+        plymouth-set-default-theme terra
+    fi
+    # The running session is left alone: the new version starts at the next boot.
+    systemctl daemon-reload || true
+    update-initramfs -u
+fi

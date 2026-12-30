@@ -1,0 +1,4 @@
+Types: deb
+URIs: https://terra-tv-os.github.io/terra-tv-os/apt
+Suites: ./
+Signed-By: /usr/share/keyrings/terra-tv-os.gpg

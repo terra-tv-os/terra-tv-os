@@ -1,0 +1,8 @@
+[Unit]
+Description=Check that the TV interface came up
+
+[Timer]
+OnBootSec=5min
+
+[Install]
+WantedBy=timers.target
