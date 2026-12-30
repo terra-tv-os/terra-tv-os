@@ -871,7 +871,7 @@ fn chunk(title: &str, items: Vec<Item>) -> Vec<(String, Vec<Item>)> {
 fn tick() {
     with(|ui| {
         ui.window.set_clock(chrono::Local::now().format("%H:%M").to_string().into());
-        if update_status().starts_with("Restart") {
+        if std::path::Path::new("/run/terra/restart").exists() {
             ui.status("An update is ready. Restart from Power to finish it.");
         }
     });
