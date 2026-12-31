@@ -10,4 +10,4 @@ xwayland rtkit at-spi2-core xdg-desktop-portal xdg-desktop-portal-gtk xdg-user-d
 # Desktop
 xserver-xorg xinit gvfs libglib2.0-bin librsvg2-common xfce4 xfce4-terminal xfce4-pulseaudio-plugin network-manager-applet pavucontrol mousepad dbus-x11
 # Installer, removed again from the installed system
-user-setup calamares qt6-wayland qml6-module-qtquick qml6-module-qtquick-window rsync squashfs-tools dosfstools e2fsprogs gdisk parted
+user-setup calamares eject qt6-wayland qml6-module-qtquick qml6-module-qtquick-window rsync squashfs-tools dosfstools e2fsprogs gdisk parted

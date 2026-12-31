@@ -1,3 +1,4 @@
 #!/bin/sh
+# Draws without the GPU: installing must work even where the graphics driver does not.
 # Only exists on the live system, where sudo needs no password.
-exec sudo env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" QT_QPA_PLATFORM=wayland calamares
+exec sudo env XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" WAYLAND_DISPLAY="$WAYLAND_DISPLAY" QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 QT_QUICK_BACKEND=software calamares

@@ -1,8 +1,10 @@
 mod catalog;
 mod launch;
+mod look;
 mod system;
 
 use catalog::{App, Kind, Prepared, Res, State};
+use look::{Look, Pixels, CHOICES};
 use slint::platform::Key;
 use slint::{Color, ComponentHandle, Image, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -22,6 +24,7 @@ enum Page {
     Wifi,
     Sound,
     Manage,
+    Personalize,
     Power,
 }
 
@@ -32,7 +35,12 @@ enum Action {
     Open(String),
     Menu(String),
     ToggleAds(String),
+    Favourite(String),
+    Shift(String, isize),
     Uninstall(String),
+    Controls,
+    Choose(&'static str, String),
+    ResetLook,
     Offer(Box<App>),
     Install(Box<Prepared>),
     Search,
@@ -62,6 +70,53 @@ struct Item {
 fn item(title: &str, subtitle: impl Into<String>, action: Action) -> Item {
     Item { title: title.into(), subtitle: subtitle.into(), color: "#20242c".into(), app: None, action }
 }
+
+/// Line drawings for Terra's own tiles.
+const GLYPHS: &[(&str, &str)] = &[
+    ("Install Terra", "M12 3v12M7 10l5 5 5-5M4 20h16"),
+    ("Store", "M5 8h14l1 13H4zM8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"),
+    ("Settings", "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5"),
+    ("Controls", "M7 7h10a5 5 0 0 1 0 10H7A5 5 0 0 1 7 7M7 10v4M5 12h4M16 11v.1M18 13v.1"),
+    ("Personalize", "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"),
+    ("Power", "M12 3v9M6.5 7a8 8 0 1 0 11 0"),
+    ("Wi-Fi", "M3 9.5a13 13 0 0 1 18 0M6.5 13a8 8 0 0 1 11 0M10 16.5a3 3 0 0 1 4 0M12 20v.1"),
+    ("Sound", "M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"),
+    ("Manage apps", "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"),
+    ("Update now", "M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"),
+    ("Firewall", "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"),
+    ("Desktop", "M3 5h18v11H3zM9 20h6M12 16v4"),
+    ("Terminal", "M4 5l6 7-6 7M12 19h8"),
+    ("About", "M12 3a9 9 0 1 0 .1 0M12 11v6M12 7.5v.1"),
+    ("Search", "M10.5 4a6.5 6.5 0 1 0 .1 0M15.5 15.5L21 21"),
+    ("+", "M12 4v16M4 12h16"),
+    ("Scan again", "M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"),
+    ("Refresh", "M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"),
+    ("Turn off", "M12 3v9M6.5 7a8 8 0 1 0 11 0"),
+    ("Restart", "M20 12a8 8 0 1 1-2.5-5.8M20 3v4h-4"),
+    ("Sleep", "M20 14A8.5 8.5 0 1 1 10 4a7 7 0 0 0 10 10z"),
+];
+
+fn glyph(title: &str) -> Option<Image> {
+    let path = GLYPHS.iter().find(|g| g.0 == title)?.1;
+    let svg = format!(
+        r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="{path}"/></svg>"##
+    );
+    Image::load_from_svg_data(svg.as_bytes()).ok()
+}
+
+/// Action, keyboard, TV remote, gamepad. docs/using.md shows the same table.
+const CONTROLS: [[&str; 4]; 9] = [
+    ["Move around", "Arrow keys", "Arrows", "D-pad"],
+    ["Choose", "Enter", "OK", "A"],
+    ["Go back", "Esc", "Back", "B"],
+    ["Close the app, go Home", "Windows key or F12", "Home", "Guide or Select"],
+    ["App options", "O or Menu key", "Menu", "X"],
+    ["Mouse pointer", "Mouse or touchpad", "Air mouse", "Left stick, A clicks"],
+    ["Scroll", "Mouse wheel", "", "Right stick"],
+    ["Keyboard on screen, in apps", "Windows key + K", "", "Y"],
+    ["Volume", "Volume keys", "Volume", "L and R"],
+];
+const HOME_LINE: i32 = 3;
 
 struct Dialog {
     title: String,
@@ -143,6 +198,14 @@ struct Ui {
     volume: String,
     icons: HashMap<String, Image>,
     busy: bool,
+    /// What is being installed, shown whenever there is nothing newer to say.
+    installing: Vec<String>,
+    look: Look,
+    /// Wallpaper and window size that were last sent to the painter.
+    painted: (String, u32, u32),
+    controls: bool,
+    saver: bool,
+    last_input: Instant,
 }
 
 thread_local!(static UI: RefCell<Option<Ui>> = const { RefCell::new(None) });
@@ -166,6 +229,14 @@ fn update_status() -> String {
 fn parse_color(hex: &str) -> Color {
     let n = hex.strip_prefix('#').filter(|h| h.len() == 6).and_then(|h| u32::from_str_radix(h, 16).ok());
     Color::from_argb_encoded(0xff000000 | n.unwrap_or(0x2f3b52))
+}
+
+fn greeting(hour: u32) -> &'static str {
+    match hour {
+        5..=11 => "Good morning",
+        12..=17 => "Good afternoon",
+        _ => "Good evening",
+    }
 }
 
 fn is_light(c: Color) -> bool {
@@ -192,20 +263,25 @@ impl Ui {
                 let mut menu = vec![
                     item("Store", "Get more apps", Action::Go(Page::Store)),
                     item("Settings", "Wi-Fi, sound, updates", Action::Go(Page::Settings)),
+                    item("Personalize", "Wallpaper, glass, colours", Action::Go(Page::Personalize)),
+                    item("Controls", "Which button does what", Action::Controls),
                     item("Power", "", Action::Go(Page::Power)),
                 ];
                 if system::is_live() {
                     menu.insert(0, item("Install Terra", "Put it on this computer", Action::InstallOs));
                 }
                 let mut rows = vec![("Terra".to_string(), menu)];
+                let favourites = self.state.installed.iter().filter(|a| self.look.favourites.contains(&a.id));
+                rows.push(("Favourites".into(), favourites.map(|a| app_item(a, Action::Open(a.id.clone()))).collect()));
                 for app in &self.state.installed {
                     let card = app_item(app, Action::Open(app.id.clone()));
-                    match rows.iter_mut().skip(1).find(|r| r.0 == app.category) {
+                    match rows.iter_mut().skip(2).find(|r| r.0 == app.category) {
                         Some(row) => row.1.push(card),
                         None => rows.push((app.category.clone(), vec![card])),
                     }
                 }
-                ("Terra", rows)
+                let hour = chrono::Timelike::hour(&chrono::Local::now());
+                (if self.look.get("heading") == "name" { "Terra" } else { greeting(hour) }, rows)
             }
             Page::Store => {
                 let offers = |apps: &[App]| -> Vec<Item> {
@@ -256,6 +332,8 @@ impl Ui {
                             vec![
                                 item("Wi-Fi", "", Action::Go(Page::Wifi)),
                                 item("Sound", "", Action::Go(Page::Sound)),
+                                item("Personalize", "Wallpaper, glass, colours", Action::Go(Page::Personalize)),
+                                item("Controls", "Which button does what", Action::Controls),
                                 item("Manage apps", "Remove, ad blocking", Action::Go(Page::Manage)),
                                 item("Update now", if status.is_empty() { "Never checked".into() } else { status }, Action::Update),
                             ],
@@ -279,7 +357,8 @@ impl Ui {
                 });
                 // Tiles in rows of five, so the whole list is visible.
                 let mut cards: Vec<Item> = cards.collect();
-                cards.push(item("Scan again", "", Action::Go(Page::Wifi)));
+                let note = if cards.is_empty() { "No networks found" } else { "" };
+                cards.push(item("Scan again", note, Action::Go(Page::Wifi)));
                 ("Wi-Fi", chunk("Networks", cards))
             }
             Page::Sound => {
@@ -300,6 +379,27 @@ impl Ui {
             Page::Manage => {
                 let cards = self.state.installed.iter().map(|a| app_item(a, Action::Menu(a.id.clone()))).collect();
                 ("Manage apps", chunk("Installed", cards))
+            }
+            Page::Personalize => {
+                let mut rows: Vec<(String, Vec<Item>)> = Vec::new();
+                for c in CHOICES {
+                    let used = self.look.get(c.key);
+                    let option = |value: &str, name: &str, color: &str| Item {
+                        color: color.into(),
+                        ..item(name, if used == value { "In use" } else { "" }, Action::Choose(c.key, value.into()))
+                    };
+                    let mut cards: Vec<Item> = c.values.iter().map(|(value, name, color)| option(value, name, color)).collect();
+                    if c.key == "wallpaper" {
+                        for p in look::pictures() {
+                            let name = p.file_stem().unwrap_or_default().to_string_lossy();
+                            cards.push(option(&p.to_string_lossy(), &name, "#20242c"));
+                        }
+                    }
+                    rows.push((c.title.into(), cards));
+                }
+                rows[0].0 += " (JPG and PNG files in your Pictures folder show up here too)";
+                rows.push(("Start over".into(), vec![item("Reset", "Back to how Terra came", Action::ResetLook)]));
+                ("Personalize", rows)
             }
             Page::Power => (
                 "Power",
@@ -328,13 +428,21 @@ impl Ui {
                     .iter()
                     .map(|i| {
                         let color = parse_color(&i.color);
-                        let icon = i.app.as_ref().and_then(|a| self.icons.get(&icon_key(a))).cloned();
+                        let icon = match &i.app {
+                            Some(a) => self.icons.get(&icon_key(a)).cloned(),
+                            None => glyph(&i.title),
+                        };
+                        let picture = match &i.action {
+                            Action::Choose("wallpaper", name) => look::paint_scene(name, 224, 140).map(Image::from_rgb8),
+                            _ => None,
+                        };
                         Card {
                             title: (&i.title).into(),
                             subtitle: (&i.subtitle).into(),
                             color,
                             dark_text: is_light(color),
                             icon: icon.unwrap_or_default(),
+                            picture: picture.unwrap_or_default(),
                         }
                     })
                     .collect(),
@@ -345,12 +453,100 @@ impl Ui {
         self.show_position();
     }
 
+    /// Hands the owner's choices to the interface.
+    fn apply_look(&mut self) {
+        let theme = self.window.global::<Theme>();
+        let accent = parse_color(self.look.get("accent"));
+        theme.set_accent(accent);
+        theme.set_accent_ink(if is_light(accent) { Color::from_rgb_u8(0, 0, 0) } else { Color::from_rgb_u8(255, 255, 255) });
+        theme.set_style(self.look.get("style").into());
+        theme.set_size(self.look.number("size"));
+        theme.set_corner(self.look.number("corner"));
+        theme.set_motion(self.look.number("motion") as i64);
+        self.window.set_clock(chrono::Local::now().format(self.look.get("clock")).to_string().into());
+        self.paint();
+    }
+
+    fn paint(&mut self) {
+        let size = self.window.window().size();
+        let job = (self.look.get("wallpaper").to_string(), size.width, size.height);
+        if job == self.painted || size.width == 0 || size.height == 0 {
+            return;
+        }
+        self.painted = job.clone();
+        work(
+            move || (look::paint(&job.0, job.1, job.2), job),
+            |ui, ((wallpaper, frost), job): ((Pixels, Pixels), _)| {
+                // Another one may have been chosen while this was being painted.
+                if ui.painted == job {
+                    let theme = ui.window.global::<Theme>();
+                    theme.set_wallpaper(Image::from_rgb8(wallpaper));
+                    theme.set_frost(Image::from_rgb8(frost));
+                    if !ui.look.seen_controls {
+                        ui.show_controls(true);
+                    }
+                }
+            },
+        );
+    }
+
+    /// Keeps a blurred copy of the page, to show behind the box that is about to open.
+    fn freeze(&self) {
+        let w = &self.window;
+        if w.get_dialog_open() || w.get_prompt_open() || w.get_controls_open() || self.look.get("style") == "solid" {
+            return;
+        }
+        if let Ok(shot) = w.window().take_snapshot() {
+            let mut page = Pixels::new(shot.width(), shot.height());
+            for (to, p) in page.make_mut_slice().iter_mut().zip(shot.as_slice()) {
+                *to = slint::Rgb8Pixel { r: p.r, g: p.g, b: p.b };
+            }
+            w.set_frozen(Image::from_rgb8(look::frost(&page, 1.0)));
+        }
+    }
+
+    fn show_controls(&mut self, open: bool) {
+        if open {
+            self.freeze();
+        } else if !self.look.seen_controls {
+            self.look.seen_controls = true;
+            self.save_look();
+        }
+        self.controls = open;
+        self.window.set_controls_lit(-1);
+        self.window.set_controls_open(open);
+    }
+
+    fn save_look(&mut self) {
+        if let Err(e) = self.look.save() {
+            self.message("Problem", &e);
+        }
+    }
+
+    /// The Home button, pressed while no app is open.
+    fn home(&mut self) {
+        self.last_input = Instant::now();
+        if self.saver {
+            self.key("");
+        } else if self.controls {
+            self.window.set_controls_lit(HOME_LINE);
+        } else {
+            self.dialog = None;
+            self.prompt = None;
+            self.show_overlays();
+            self.go(Page::Home);
+        }
+    }
+
     fn show_position(&self) {
         self.window.set_sel_row(self.row as i32);
         self.window.set_sel_col(self.col as i32);
     }
 
     fn show_overlays(&self) {
+        if self.dialog.is_some() || self.prompt.is_some() {
+            self.freeze();
+        }
         let w = &self.window;
         if let Some(d) = &self.dialog {
             w.set_dialog_title((&d.title).into());
@@ -476,7 +672,12 @@ impl Ui {
     // ---------- messages ----------
 
     fn status(&self, text: &str) {
-        self.window.set_status(text.into());
+        self.window.set_status(match self.installing.last() {
+            Some(name) if text.is_empty() => {
+                format!("Installing {name}... The first app can take a while. You can keep using your TV.").into()
+            }
+            _ => text.into(),
+        });
     }
 
     fn message(&mut self, title: &str, text: &str) {
@@ -506,8 +707,23 @@ impl Ui {
         let (up, down, left, right) = (is(Key::UpArrow), is(Key::DownArrow), is(Key::LeftArrow), is(Key::RightArrow));
         let step = |minus: bool, plus: bool| plus as isize - minus as isize;
         let enter = is(Key::Return);
-        let back = is(Key::Escape) || is(Key::Backspace);
+        let back = is(Key::Escape) || is(Key::Backspace) || is(Key::Back);
+        let menu = is(Key::Menu) || text.eq_ignore_ascii_case("o");
 
+        self.last_input = Instant::now();
+        if self.saver {
+            self.saver = false;
+            return self.window.set_saver_open(false);
+        }
+        if self.controls {
+            // The first Enter shows what Enter is; the second one means "Got it".
+            if back || (enter && self.window.get_controls_lit() == 1) {
+                self.show_controls(false);
+            } else if let Some(line) = [up || down || left || right, enter, back, false, menu].iter().position(|hit| *hit) {
+                self.window.set_controls_lit(line as i32);
+            }
+            return;
+        }
         if let Some(d) = &mut self.dialog {
             if enter {
                 let action = d.buttons[d.selected].1.clone();
@@ -525,7 +741,7 @@ impl Ui {
         } else if let Some(p) = &mut self.prompt {
             if up || down || left || right {
                 p.step(step(up, down), step(left, right));
-            } else if is(Key::Escape) {
+            } else if is(Key::Escape) || is(Key::Back) {
                 self.prompt = None;
             } else if is(Key::Backspace) {
                 p.text.pop();
@@ -541,13 +757,15 @@ impl Ui {
             self.show_overlays();
         } else if enter || text == " " {
             self.activate();
+        } else if is(Key::F1) {
+            self.show_controls(true);
         } else if back {
             match self.page {
                 Page::Home => {}
                 Page::Wifi | Page::Sound | Page::Manage => self.go(Page::Settings),
                 _ => self.go(Page::Home),
             }
-        } else if is(Key::Menu) {
+        } else if menu {
             if let Some(Action::Open(id)) = self.selected() {
                 self.act(Action::Menu(id));
             }
@@ -650,12 +868,13 @@ impl Ui {
     /// Starts a full-screen program and comes back when it ends.
     fn start(&mut self, name: String, job: impl FnOnce() -> Res<()> + Send + 'static) {
         if self.busy {
-            return self.status("Something is still running. Press Home to close it.");
+            return self.status("Something is still running. Press Home (the Windows key or F12) to close it.");
         }
         self.busy = true;
-        self.status(&format!("Opening {name}..."));
+        self.status(&format!("Opening {name}... To come back here, press Home on a remote, or the Windows key or F12."));
         work(job, move |ui, r| {
             ui.busy = false;
+            ui.last_input = Instant::now(); // time spent in an app is not idle time
             ui.status("");
             if let Err(e) = r {
                 ui.message(&name, &e);
@@ -673,7 +892,7 @@ impl Ui {
                 }
             }
             Action::Terminal => self.start("Terminal".into(), || launch::run_tool("terminal", &["foot", "--fullscreen", "--font=monospace:size=16"])),
-            Action::InstallOs => self.start("the installer".into(), || launch::run_tool("installer", &["/usr/lib/terra/installer"])),
+            Action::InstallOs => self.start("Installer".into(), || launch::run_tool("installer", &["/usr/lib/terra/installer"])),
             Action::Menu(id) => {
                 let Some(app) = self.state.get(&id).cloned() else { return };
                 let mut buttons = vec![("Open".to_string(), Action::Open(id.clone()))];
@@ -681,6 +900,10 @@ impl Ui {
                     let label = if app.adblock { "Turn ad blocking off" } else { "Turn ad blocking on" };
                     buttons.push((label.into(), Action::ToggleAds(id.clone())));
                 }
+                let favourite = if self.look.favourites.contains(&id) { "Take out of Favourites" } else { "Add to Favourites" };
+                buttons.push((favourite.into(), Action::Favourite(id.clone())));
+                buttons.push(("Move left".into(), Action::Shift(id.clone(), -1)));
+                buttons.push(("Move right".into(), Action::Shift(id.clone(), 1)));
                 buttons.push(("Remove".into(), Action::Uninstall(id)));
                 let text = format!("From {}. Removing it also deletes its sign-ins and data.", app.source);
                 self.ask(&app.name, &text, buttons);
@@ -692,6 +915,44 @@ impl Ui {
                     self.save();
                     self.status(&text);
                 }
+            }
+            Action::Favourite(id) => {
+                let list = &mut self.look.favourites;
+                match list.iter().position(|f| *f == id) {
+                    Some(at) => drop(list.remove(at)),
+                    None => list.push(id),
+                }
+                self.save_look();
+                self.render();
+            }
+            Action::Shift(id, step) => {
+                self.state.shift(&id, step);
+                self.save();
+                self.render();
+                // Follow the app, and leave the menu open to move it further.
+                let is_it = |i: &Item| matches!(&i.action, Action::Open(x) | Action::Menu(x) if *x == id);
+                if let Some(col) = self.rows.get(self.row).and_then(|r| r.1.iter().position(is_it)) {
+                    self.col = col;
+                    self.show_position();
+                }
+                self.act(Action::Menu(id.clone()));
+                if let Some(d) = &mut self.dialog {
+                    d.selected = d.buttons.iter().position(|b| matches!(b.1, Action::Shift(_, s) if s == step)).unwrap_or(0);
+                    self.window.set_dialog_selected(d.selected as i32);
+                }
+            }
+            Action::Controls => self.show_controls(true),
+            Action::Choose(key, value) => {
+                self.look.set(key, value);
+                self.save_look();
+                self.apply_look();
+                self.render();
+            }
+            Action::ResetLook => {
+                self.look.reset();
+                self.save_look();
+                self.apply_look();
+                self.render();
             }
             Action::Uninstall(id) => {
                 let Some(app) = self.state.get(&id).cloned() else { return };
@@ -724,8 +985,11 @@ impl Ui {
                 });
             }
             Action::Install(p) => {
-                self.status(&format!("Installing {}... The first app can take a while. You can keep using your TV.", p.app.name));
-                work(move || catalog::install(&p).map(|_| p.app), |ui, r| {
+                let name = p.app.name.clone();
+                self.installing.push(name.clone());
+                self.status("");
+                work(move || catalog::install(&p).map(|_| p.app), move |ui, r| {
+                    ui.installing.retain(|n| *n != name);
                     ui.status("");
                     match r {
                         Err(e) => ui.message("Could not install", &e),
@@ -806,6 +1070,9 @@ impl Ui {
                     "\n\ngithub.com/terra-tv-os"
                 ),
             ),
+            Action::Desktop if !self.installing.is_empty() => {
+                self.message("Desktop", "An app is still installing, and leaving now would stop it. Try again when it is done.");
+            }
             Action::Desktop => {
                 let r = std::fs::write(launch::runtime_dir().join("terra-desktop"), "")
                     .map_err(|e| e.to_string())
@@ -870,7 +1137,20 @@ fn chunk(title: &str, items: Vec<Item>) -> Vec<(String, Vec<Item>)> {
 
 fn tick() {
     with(|ui| {
-        ui.window.set_clock(chrono::Local::now().format("%H:%M").to_string().into());
+        let now = chrono::Local::now();
+        ui.window.set_clock(now.format(ui.look.get("clock")).to_string().into());
+        if ui.page == Page::Home && ui.look.get("heading") == "greeting" {
+            ui.window.set_heading(greeting(chrono::Timelike::hour(&now)).into());
+        }
+        let minutes = ui.look.number("saver");
+        if !ui.busy && minutes > 0.0 && ui.last_input.elapsed().as_secs_f32() > minutes * 60.0 {
+            ui.saver = true;
+            // Two steps that never line up, so the clock visits the whole screen.
+            let step = now.timestamp() as f32 / 20.0 % 1000.0;
+            ui.window.set_saver_x((step * 0.37).fract());
+            ui.window.set_saver_y((step * 0.61).fract());
+            ui.window.set_saver_open(true);
+        }
         if std::path::Path::new("/run/terra/restart").exists() {
             ui.status("An update is ready. Restart from Power to finish it.");
         }
@@ -900,6 +1180,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ui.activate();
         })
     });
+    window.on_tile_menu(|row, col| {
+        with(|ui| {
+            (ui.row, ui.col) = (row as usize, col as usize);
+            ui.show_position();
+            ui.key(&SharedString::from(Key::Menu));
+        })
+    });
+    window.on_resized(|| with(|ui| ui.paint()));
+    window.set_controls(model(
+        CONTROLS
+            .map(|[action, keyboard, remote, gamepad]| ControlRow {
+                action: action.into(),
+                keyboard: keyboard.into(),
+                remote: remote.into(),
+                gamepad: gamepad.into(),
+            })
+            .to_vec(),
+    ));
+    // The logo without its black square, for use on the wallpaper.
+    let logo = include_str!("../../branding/logo.svg").replace(r##"<rect width="512" height="512" fill="#000"/>"##, "");
+    window.global::<Theme>().set_logo(Image::load_from_svg_data(logo.as_bytes())?);
     window.on_dialog_clicked(|i| {
         with(|ui| {
             if let Some(d) = &mut ui.dialog {
@@ -932,10 +1233,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         volume: String::new(),
         icons: HashMap::new(),
         busy: false,
+        installing: vec![],
+        look: Look::load(),
+        painted: Default::default(),
+        controls: false,
+        saver: false,
+        last_input: Instant::now(),
     };
+    ui.apply_look();
     ui.go(Page::Home);
     ui.load_icons();
     UI.set(Some(ui));
+
+    #[cfg(unix)]
+    launch::on_home(|| drop(slint::invoke_from_event_loop(|| with(Ui::home))));
 
     tick();
     let clock = slint::Timer::default();
@@ -967,6 +1278,15 @@ mod tests {
         }
         (p.row, p.col) = (5, 3);
         assert!(p.press());
+    }
+
+    #[test]
+    fn drawings() {
+        for g in GLYPHS {
+            assert!(glyph(g.0).is_some(), "{}", g.0);
+        }
+        assert!(include_str!("../../branding/logo.svg").contains(r##"<rect width="512" height="512" fill="#000"/>"##));
+        assert_eq!(CONTROLS[HOME_LINE as usize][2], "Home");
     }
 
     #[test]

@@ -1,6 +1,12 @@
-# With a TV plugged in, switch the laptop's own panel off.
-profile { output eDP-1 disable
-          output * enable }
-profile { output LVDS-1 disable
-          output * enable }
-profile { output * enable }
+# With a TV plugged in, switch the laptop's own panel off. Every setting needs a line of its own.
+profile {
+    output eDP-1 disable
+    output * enable
+}
+profile {
+    output LVDS-1 disable
+    output * enable
+}
+profile {
+    output * enable
+}

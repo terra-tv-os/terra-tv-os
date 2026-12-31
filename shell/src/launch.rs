@@ -17,6 +17,11 @@ fn current_file() -> PathBuf {
     runtime_dir().join("terra-app")
 }
 
+/// Exists once Home was pressed in an app, so closing it early is not mistaken for a crash.
+fn closed_file() -> PathBuf {
+    runtime_dir().join("terra-app-closed")
+}
+
 fn prefs(app: &App) -> String {
     let mut p = include_str!("../web-prefs.js").to_string();
     // Scope 1 is the profile (arrow-key navigation), 8 is the system folder (uBlock Origin).
@@ -68,6 +73,7 @@ pub fn run_app(app: &App) -> Res<()> {
 
 /// Runs any full-screen program so that the Home button can close it.
 pub fn run_tool(id: &str, args: &[&str]) -> Res<()> {
+    let _ = std::fs::remove_file(closed_file());
     let _ = std::fs::write(current_file(), id);
     // Every app starts full screen, so the on-screen keyboard has to start hidden for its toggle to match.
     let _ = crate::system::run("pkill", &["-USR1", "wvkbd-mobintl"]);
@@ -79,10 +85,30 @@ pub fn run_tool(id: &str, args: &[&str]) -> Res<()> {
         .env("MOZ_ENABLE_WAYLAND", "1")
         .status();
     let _ = std::fs::remove_file(current_file());
+    let closed = std::fs::remove_file(closed_file()).is_ok();
     match status {
         Err(e) => Err(format!("Could not start: {e}")),
-        Ok(s) if !s.success() && started.elapsed().as_secs() < 5 => Err(format!("It closed right away ({s}).")),
+        Ok(s) if !s.success() && !closed && started.elapsed().as_secs() < 5 => Err(format!("It closed right away ({s}).")),
         Ok(_) => Ok(()),
+    }
+}
+
+#[cfg(unix)]
+fn home_socket() -> PathBuf {
+    runtime_dir().join("terra-home")
+}
+
+/// Calls `f` each time the Home button is pressed while no app is open.
+#[cfg(unix)]
+pub fn on_home(f: impl Fn() + Send + 'static) {
+    let _ = std::fs::remove_file(home_socket());
+    match std::os::unix::net::UnixDatagram::bind(home_socket()) {
+        Err(e) => eprintln!("Home button: {e}"),
+        Ok(socket) => drop(std::thread::spawn(move || {
+            while socket.recv(&mut [0; 1]).is_ok() {
+                f();
+            }
+        })),
     }
 }
 
@@ -90,9 +116,13 @@ pub fn run_tool(id: &str, args: &[&str]) -> Res<()> {
 pub fn go_home() {
     use crate::system::run;
     if let Ok(id) = std::fs::read_to_string(current_file()) {
+        let _ = std::fs::write(closed_file(), "");
         let _ = run("flatpak", &["kill", &id]); // flatpak apps live in a scope of their own
         let _ = run("systemctl", &["--user", "stop", SCOPE]);
+        return;
     }
+    #[cfg(unix)]
+    let _ = std::os::unix::net::UnixDatagram::unbound().and_then(|s| s.send_to(b"h", home_socket()));
 }
 
 #[cfg(test)]

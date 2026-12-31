@@ -7,6 +7,7 @@ Turns an old laptop or PC into a TV box. Plug it into a TV, pick an app, watch.
 - **Streaming, music and social apps ready on the home screen**, with ads blocked by uBlock Origin
 - **A Store** with all of Flathub, plus a **+** button that adds apps from any GitHub repo or org
 - **Works with what you have**: keyboard, air mouse, media remote or gamepad
+- **Yours to change**: liquid glass, wallpapers, your own pictures, colours, sizes, favourites and a screen saver
 - **Hard to break**: every update is snapshotted, and a system that stops starting goes back by itself
 - **Closed by default**: the ufw firewall blocks everything incoming
 - **Still a real computer**: a desktop and a terminal are one press away

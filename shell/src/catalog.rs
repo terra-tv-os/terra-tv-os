@@ -375,6 +375,16 @@ impl State {
         }
     }
 
+    /// Moves an app past its neighbour in the same row.
+    pub fn shift(&mut self, id: &str, step: isize) {
+        let Some(app) = self.get(id) else { return };
+        let row: Vec<usize> = (0..self.installed.len()).filter(|i| self.installed[*i].category == app.category).collect();
+        let at = row.iter().position(|i| self.installed[*i].id == id);
+        if let Some((from, to)) = at.and_then(|at| Some((row[at], *row.get(at.checked_add_signed(step)?)?))) {
+            self.installed.swap(from, to);
+        }
+    }
+
     pub fn put(&mut self, app: App) {
         match self.installed.iter_mut().find(|a| a.id == app.id) {
             Some(old) => *old = app,
@@ -677,6 +687,19 @@ mod tests {
         state.put(app.clone());
         assert!(state.can_install(&app).is_ok());
         assert!(state.can_install(&App { source: "evil/repo".into(), ..app }).is_err());
+    }
+
+    #[test]
+    fn moving_apps() {
+        let app = |id: &str, category: &str| one(&format!(r#"{{"id":"{id}","name":"A","type":"flathub","category":"{category}"}}"#)).unwrap().remove(0);
+        let mut state = State { sources: vec![], installed: vec![app("a.a", "Watch"), app("b.b", "Games"), app("c.c", "Watch")] };
+        let order = |s: &State| s.installed.iter().map(|a| a.id.clone()).collect::<Vec<_>>();
+        state.shift("a.a", -1); // already first
+        state.shift("b.b", 1); // alone in its row
+        state.shift("no.such", 1);
+        assert_eq!(order(&state), ["a.a", "b.b", "c.c"]);
+        state.shift("a.a", 1);
+        assert_eq!(order(&state), ["c.c", "b.b", "a.a"]);
     }
 
     #[test]

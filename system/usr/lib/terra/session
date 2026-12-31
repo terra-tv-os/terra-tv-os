@@ -18,7 +18,10 @@ fi
 export XDG_CURRENT_DESKTOP=labwc:wlroots
 export WLR_RENDERER_ALLOW_SOFTWARE=1
 # Old graphics chips without OpenGL ES 2 are drawn by the processor instead.
-[ -n "$(find /dev/dri -name 'renderD*' 2>/dev/null)" ] || export WLR_RENDERER=pixman
+# So are VMware machines: with 3D on, labwc cannot read the buffers of programs that draw with the GPU and disconnects them.
+if [ -z "$(find /dev/dri -name 'renderD*' 2>/dev/null)" ] || [ -d /sys/module/vmwgfx ]; then
+    export WLR_RENDERER=pixman
+fi
 
 began=$(date +%s)
 labwc -C /etc/terra/labwc -s /usr/lib/terra/start && exit

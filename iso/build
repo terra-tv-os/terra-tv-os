@@ -27,6 +27,7 @@ cp "$src/out/terra-tv-os_${version}_amd64.deb" config/packages.chroot/
 cp "$src"/iso/hooks/* config/hooks/normal/
 cp -r "$src/iso/includes/." config/includes.chroot_after_packages/
 cp "$src/branding/logo.svg" config/includes.chroot_after_packages/etc/calamares/branding/terra/
+rsvg-convert -w 440 "$src/branding/logo.svg" -o config/includes.chroot_after_packages/etc/calamares/branding/terra/logo.png
 install -Dm644 "$src/branding/terra-tv-os.gpg" config/includes.chroot_after_packages/usr/share/keyrings/terra-tv-os.gpg
 
 # Boot menu: ours, in live-build's frame.

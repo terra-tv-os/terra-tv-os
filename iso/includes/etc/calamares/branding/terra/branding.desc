@@ -1,6 +1,6 @@
 ---
 componentName: terra
-welcomeStyleCalamares: true
+welcomeStyleCalamares: false
 windowExpanding: fullscreen
 strings:
   productName: "Terra TV OS"

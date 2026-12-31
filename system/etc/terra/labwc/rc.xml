@@ -11,6 +11,7 @@
     <!-- Home: close the running app and show the TV interface -->
     <keybind key="XF86HomePage"><action name="Execute" command="terra-shell --home"/></keybind>
     <keybind key="Super_L" onRelease="yes"><action name="Execute" command="terra-shell --home"/></keybind>
+    <keybind key="F12"><action name="Execute" command="terra-shell --home"/></keybind>
     <keybind key="C-A-h"><action name="Execute" command="terra-shell --home"/></keybind>
     <!-- On-screen keyboard. It is drawn below fullscreen windows, so the app leaves fullscreen while it shows. -->
     <keybind key="XF86Keyboard"><action name="Execute" command="pkill -RTMIN wvkbd-mobintl"/><action name="ToggleFullscreen"/><action name="Maximize"/></keybind>

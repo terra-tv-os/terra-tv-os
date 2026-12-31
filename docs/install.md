@@ -13,6 +13,11 @@ You need a 64-bit PC, 2 GB of memory, a 16 GB disk and a USB stick of 4 GB or mo
 
 Choose a password you will remember. The TV never asks for it, but the terminal and the desktop do.
 
+## In a virtual machine
+
+Give it a 20 GB disk, 2 GB of memory or more, and a 64-bit Linux type such as "Debian 64-bit".
+**Terra TV OS 0.1.x** could not install in VMware with 3D graphics on ("It closed right away"): use 0.2.0 or later.
+
 ## Checking the download
 
 ```sh

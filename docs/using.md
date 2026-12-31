@@ -1,18 +1,32 @@
 # Using it
 
-| | Keyboard or remote | Gamepad |
-|---|---|---|
-| Move | Arrow keys | D-pad |
-| Choose | Enter | A |
-| Back | Esc | B |
-| **Home** (closes the app) | Home key on a remote, or the Windows key | Guide or Select |
-| App options | Menu key | X |
-| On-screen keyboard in apps | Windows + K | Y |
-| Mouse pointer | Mouse | Left stick, then A to click |
-| Scroll | Mouse wheel | Right stick |
-| Volume | Volume keys | L and R |
+Terra shows this list the first time it starts. Press **F1** on Home, or choose **Controls**, to see it again and
+try the buttons out.
+
+| | Keyboard | TV remote | Gamepad |
+|---|---|---|---|
+| Move around | Arrow keys | Arrows | D-pad |
+| Choose | Enter | OK | A |
+| Go back | Esc | Back | B |
+| **Close the app, go Home** | Windows key or F12 | Home | Guide or Select |
+| App options | O or Menu key | Menu | X |
+| Mouse pointer | Mouse or touchpad | Air mouse | Left stick, A clicks |
+| Scroll | Mouse wheel | | Right stick |
+| Keyboard on screen, in apps | Windows key + K | | Y |
+| Volume | Volume keys | Volume | L and R |
+
+In a virtual machine the Windows key may stay with the outer computer. F12 always works.
 
 Signing in to an app is easiest with a real keyboard. A remote with only arrows cannot type inside websites.
+
+## Make it yours
+
+*Personalize* on Home changes the wallpaper, the tiles (liquid glass, clear glass or solid), the highlight colour, tile
+size, corners, movement, clock, greeting and screen saver. Everything applies at once and *Reset* undoes it all.
+
+- **Your own wallpaper:** put JPG or PNG files in your Pictures folder, for example from the desktop.
+- **Favourites and order:** open an app's options (O, Menu or right click) to add it to Favourites or move it.
+- **Slow computer?** Choose *Solid* tiles and *None* for movement.
 
 ## Good to know
 
