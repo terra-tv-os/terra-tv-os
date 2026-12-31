@@ -17,6 +17,9 @@ Choose a password you will remember. The TV never asks for it, but the terminal 
 
 Give it a 20 GB disk, 2 GB of memory or more, and a 64-bit Linux type such as "Debian 64-bit".
 **Terra TV OS 0.1.x** could not install in VMware with 3D graphics on ("It closed right away"): use 0.2.0 or later.
+**VirtualBox on Windows with Hyper-V on** (Docker, WSL and Windows' memory protection use it) can stop on the logo,
+because VirtualBox's clock stalls there. A green turtle at the bottom of its window is the sign. Reset the machine to try
+again, or use VMware or Hyper-V off.
 
 ## Checking the download
 
